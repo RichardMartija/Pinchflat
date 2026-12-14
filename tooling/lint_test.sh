@@ -23,8 +23,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${REPO_ROOT}"
 
-# Resolve the same smoke-tested image used by CI. The helper expands the
-# workflow's GitHub repository expression using this checkout's GitHub remote.
+# Resolve the same smoke-tested image used by CI from this checkout's GitHub remote.
 source "${REPO_ROOT}/tooling/ci_base_image.sh"
 CI_BASE_IMAGE="$(get_ci_base_image "${REPO_ROOT}")"
 

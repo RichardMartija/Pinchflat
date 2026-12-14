@@ -37,12 +37,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Get lowercase repository
+        id: repository
+        run: echo "name=${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
       - name: Docker meta
         id: meta
         uses: docker/metadata-action@v5
         with:
           images: |
-            ghcr.io/${{ github.repository }}
+            ghcr.io/${{ steps.repository.outputs.name }}
           # All non-release actions will be tagged as `dev` (ie: push, workflow_dispatch)
           tags: |
             type=ref,event=tag
@@ -75,6 +79,6 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: CI_BASE_IMAGE=ghcr.io/${{ github.repository }}/pinchflat-ci-base:smoke-tested
+          build-args: CI_BASE_IMAGE=ghcr.io/${{ steps.repository.outputs.name }}/pinchflat-ci-base:smoke-tested
           cache-from: type=gha
           cache-to: type=gha,mode=max

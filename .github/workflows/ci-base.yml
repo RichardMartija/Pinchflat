@@ -19,8 +19,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-    env:
-      IMAGE_REPO: ghcr.io/${{ github.repository }}/pinchflat-ci-base
 
     steps:
       - name: Checkout
@@ -30,6 +28,7 @@ jobs:
         id: tags
         run: |
           SHORT_SHA="${GITHUB_SHA:0:7}"
+          IMAGE_REPO="ghcr.io/${GITHUB_REPOSITORY,,}/pinchflat-ci-base"
           {
             echo "candidate_tag=${IMAGE_REPO}:candidate"
             echo "sha_tag=${IMAGE_REPO}:sha-${SHORT_SHA}"
