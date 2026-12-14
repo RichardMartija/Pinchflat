@@ -10,7 +10,7 @@
   "dependencyDashboard": true,
   "constraints": {
     "elixir": "1.20.5",
-    "erlang": "28.5.0.4"
+    "erlang": "28.5.0.10"
   },
   "pip_requirements": {
     "managerFilePatterns": ["/(^|/)ci-base\\.requirements\\.txt$/"]
@@ -25,7 +25,7 @@
       "packageNameTemplate": "hexpm/elixir",
       "datasourceTemplate": "docker",
       "versioningTemplate": "semver",
-      "extractVersionTemplate": "^(?<version>\\d+\\.\\d+\\.\\d+)-erlang-[\\d.]+-debian-trixie-\\d+\\.\\d+-slim$"
+      "extractVersionTemplate": "^(?<version>\\d+\\.\\d+\\.\\d+)-erlang-[\\d.]+-debian-trixie-\\d+-slim$"
     },
     {
       "customType": "regex",
@@ -36,18 +36,18 @@
       "packageNameTemplate": "hexpm/elixir",
       "datasourceTemplate": "docker",
       "versioningTemplate": "loose",
-      "extractVersionTemplate": "^\\d+\\.\\d+\\.\\d+-erlang-(?<version>[\\d.]+)-debian-trixie-\\d+\\.\\d+-slim$"
+      "extractVersionTemplate": "^\\d+\\.\\d+\\.\\d+-erlang-(?<version>[\\d.]+)-debian-trixie-\\d+-slim$"
     },
     {
       "customType": "regex",
-      "description": "Debian release in ci-base image tag — resolved against real hexpm/elixir tags",
+      "description": "Debian snapshot in ci-base image tag — resolved against real hexpm/elixir tags",
       "managerFilePatterns": ["/(^|/)ci-base\\.Dockerfile$/"],
       "matchStrings": ["ARG DEBIAN_VERSION=(?<currentValue>\\S+)"],
       "depNameTemplate": "debian",
       "packageNameTemplate": "hexpm/elixir",
       "datasourceTemplate": "docker",
-      "versioningTemplate": "regex:^trixie-(?<major>\\d+)\\.(?<minor>\\d+)-slim$",
-      "extractVersionTemplate": "^\\d+\\.\\d+\\.\\d+-erlang-[\\d.]+-debian-(?<version>trixie-\\d+\\.\\d+-slim)$"
+      "versioningTemplate": "regex:^trixie-(?<major>\\d{4})(?<minor>\\d{2})(?<patch>\\d{2})-slim$",
+      "extractVersionTemplate": "^\\d+\\.\\d+\\.\\d+-erlang-[\\d.]+-debian-(?<version>trixie-\\d+-slim)$"
     },
     {
       "customType": "regex",
