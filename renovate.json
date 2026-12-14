@@ -9,7 +9,7 @@
   "prConcurrentLimit": 0,
   "dependencyDashboard": true,
   "constraints": {
-    "elixir": "1.20.2",
+    "elixir": "1.20.5",
     "erlang": "28.5.0.4"
   },
   "pip_requirements": {
@@ -25,7 +25,7 @@
       "packageNameTemplate": "hexpm/elixir",
       "datasourceTemplate": "docker",
       "versioningTemplate": "semver",
-      "extractVersionTemplate": "^(?<version>\\d+\\.\\d+\\.\\d+)-erlang-[\\d.]+-debian-trixie-\\d+-slim$"
+      "extractVersionTemplate": "^(?<version>\\d+\\.\\d+\\.\\d+)-erlang-[\\d.]+-debian-trixie-\\d+\\.\\d+-slim$"
     },
     {
       "customType": "regex",
@@ -36,18 +36,50 @@
       "packageNameTemplate": "hexpm/elixir",
       "datasourceTemplate": "docker",
       "versioningTemplate": "loose",
-      "extractVersionTemplate": "^\\d+\\.\\d+\\.\\d+-erlang-(?<version>[\\d.]+)-debian-trixie-\\d+-slim$"
+      "extractVersionTemplate": "^\\d+\\.\\d+\\.\\d+-erlang-(?<version>[\\d.]+)-debian-trixie-\\d+\\.\\d+-slim$"
     },
     {
       "customType": "regex",
-      "description": "Debian snapshot in ci-base image tag — resolved against real hexpm/elixir tags, stays on trixie-slim",
-      "managerFilePatterns": ["/(^|/)ci-base\\.Dockerfile$/", "/(^|/)selfhosted\\.Dockerfile$/"],
+      "description": "Debian release in ci-base image tag — resolved against real hexpm/elixir tags",
+      "managerFilePatterns": ["/(^|/)ci-base\\.Dockerfile$/"],
       "matchStrings": ["ARG DEBIAN_VERSION=(?<currentValue>\\S+)"],
       "depNameTemplate": "debian",
       "packageNameTemplate": "hexpm/elixir",
       "datasourceTemplate": "docker",
-      "versioningTemplate": "regex:^trixie-(?<major>\\d{4})(?<minor>\\d{2})(?<patch>\\d{2})-slim$",
-      "extractVersionTemplate": "^\\d+\\.\\d+\\.\\d+-erlang-[\\d.]+-debian-(?<version>trixie-\\d+-slim)$"
+      "versioningTemplate": "regex:^trixie-(?<major>\\d+)\\.(?<minor>\\d+)-slim$",
+      "extractVersionTemplate": "^\\d+\\.\\d+\\.\\d+-erlang-[\\d.]+-debian-(?<version>trixie-\\d+\\.\\d+-slim)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Debian snapshot for the self-hosted runtime image",
+      "managerFilePatterns": ["/(^|/)selfhosted\\.Dockerfile$/"],
+      "matchStrings": ["ARG DEBIAN_VERSION=(?<currentValue>\\S+)"],
+      "depNameTemplate": "debian",
+      "packageNameTemplate": "debian",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "regex:^trixie-(?<major>\\d{4})(?<minor>\\d{2})(?<patch>\\d{2})-slim$"
+    },
+    {
+      "customType": "regex",
+      "description": "Deno release used by the CI base and self-hosted images",
+      "managerFilePatterns": ["/(^|/)ci-base\\.Dockerfile$/", "/(^|/)selfhosted\\.Dockerfile$/"],
+      "matchStrings": [
+        "# renovate: datasource=github-releases depName=denoland/deno\\nARG DENO_VERSION=(?<currentValue>\\S+)"
+      ],
+      "depNameTemplate": "denoland/deno",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "description": "Node.js major version used by the CI base image",
+      "managerFilePatterns": ["/(^|/)ci-base\\.Dockerfile$/"],
+      "matchStrings": [
+        "# renovate: datasource=node-version depName=node\\nARG NODE_MAJOR=(?<currentValue>\\d+)"
+      ],
+      "depNameTemplate": "node",
+      "datasourceTemplate": "node-version",
+      "versioningTemplate": "semver",
+      "extractVersionTemplate": "^v?(?<version>\\d+)"
     }
   ],
   "packageRules": [

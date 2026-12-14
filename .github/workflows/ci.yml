@@ -12,10 +12,10 @@ on:
         default: ''
 
 env:
-  # Pinned to a smoke-tested ci-base build. Bump via PR after a new ci-base.yml run.
-  # NOTE: keep this in sync with the test job's container.image — the env context
-  # isn't available there, so the SHA is duplicated and must be bumped in both.
-  CI_BASE_IMAGE: ghcr.io/communitymaintained/pinchflat-ci-base:sha-36d2504
+  # ci-base.yml only moves this tag after the image passes its smoke tests.
+  # NOTE: keep this in sync with the test job's container.image — env isn't
+  # available there, so the tag is duplicated.
+  CI_BASE_IMAGE: ghcr.io/${{ github.repository }}/pinchflat-ci-base:smoke-tested
 
 jobs:
   test:
@@ -24,12 +24,12 @@ jobs:
     permissions:
       contents: read
       packages: read
-    # Run every step natively inside the sha-pinned ci-base image (Elixir, OTP,
+    # Run every step natively inside the smoke-tested ci-base image (Elixir, OTP,
     # Node, yt-dlp, ffmpeg, Deno, Apprise all baked in). GitHub mounts the
     # workspace into the container, so no compose, no detached keepalive, and no
     # `exec -T` TTY workaround are needed.
     container:
-      image: ghcr.io/communitymaintained/pinchflat-ci-base:sha-36d2504
+      image: ghcr.io/${{ github.repository }}/pinchflat-ci-base:smoke-tested
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}

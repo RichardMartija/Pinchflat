@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the production selfhosted image locally, exactly like ci.yml's
-# docker-pr job does — same Dockerfile, same pinned CI_BASE_IMAGE build-arg —
+# docker-pr job does — same Dockerfile, same smoke-tested CI_BASE_IMAGE build-arg —
 # but entirely on your machine: nothing is pushed anywhere, so a staged/local
 # commit never needs to go through GitHub to get built and smoke-tested.
 #
@@ -30,20 +30,16 @@
 # you get a live shell alongside the running app. Either way, the container is
 # stopped and removed automatically once you exit.
 #
-# Prereqs: Docker running + a one-time `docker login ghcr.io` (the pinned
+# Prereqs: Docker running + a one-time `docker login ghcr.io` (the
 # ci-base image the Dockerfile builds FROM is private).
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${REPO_ROOT}"
 
-# Single source of truth for the base image: parse it out of ci.yml so this can
-# never drift from what CI's docker-pr job builds against.
-CI_BASE_IMAGE="$(awk '/^[[:space:]]*CI_BASE_IMAGE:/ {print $2; exit}' .github/workflows/ci.yml)"
-if [[ -z "${CI_BASE_IMAGE}" ]]; then
-  echo "Could not parse CI_BASE_IMAGE from .github/workflows/ci.yml" >&2
-  exit 1
-fi
+# Resolve the same smoke-tested image used by CI.
+source "${REPO_ROOT}/tooling/ci_base_image.sh"
+CI_BASE_IMAGE="$(get_ci_base_image "${REPO_ROOT}")"
 
 TAG="pinchflat:local"
 NO_CACHE=()

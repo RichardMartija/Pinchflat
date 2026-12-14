@@ -1,5 +1,9 @@
 name: CI Base Image
 
+concurrency:
+  group: ci-base-image
+  cancel-in-progress: false
+
 on:
   push:
     branches: ['master']
@@ -16,8 +20,7 @@ jobs:
       contents: read
       packages: write
     env:
-      IMAGE_REPO: ghcr.io/communitymaintained/pinchflat-ci-base
-      CI_BASE_IMAGE: ghcr.io/communitymaintained/pinchflat-ci-base:latest
+      IMAGE_REPO: ghcr.io/${{ github.repository }}/pinchflat-ci-base
 
     steps:
       - name: Checkout
@@ -26,9 +29,13 @@ jobs:
       - name: Compute tags
         id: tags
         run: |
-          SHORT_SHA=${GITHUB_SHA:0:7}
-          echo "sha_tag=${IMAGE_REPO}:sha-${SHORT_SHA}" >> $GITHUB_OUTPUT
-          echo "latest_tag=${IMAGE_REPO}:latest" >> $GITHUB_OUTPUT
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          {
+            echo "candidate_tag=${IMAGE_REPO}:candidate"
+            echo "sha_tag=${IMAGE_REPO}:sha-${SHORT_SHA}"
+            echo "smoke_tested_tag=${IMAGE_REPO}:smoke-tested"
+            echo "latest_tag=${IMAGE_REPO}:latest"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@96fe6ef7f33517b61c61be40b68a1882f3264fb8 # v4
@@ -43,23 +50,22 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Build amd64 locally first so we can smoke-test before pushing anything.
-      # The multi-arch push later reuses the buildx cache, so the second build
-      # is cheap.
-      - name: Build for smoke test (amd64, local)
+      - name: Build candidate (multi-arch)
         uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
         with:
           context: .
           file: ./docker/ci-base.Dockerfile
-          platforms: linux/amd64
-          load: true
-          tags: pinchflat-ci-base:smoke
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.tags.outputs.candidate_tag }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Smoke test toolchain
+        env:
+          CANDIDATE_TAG: ${{ steps.tags.outputs.candidate_tag }}
         run: |
-          docker run --rm pinchflat-ci-base:smoke sh -c '
+          docker run --rm --platform linux/amd64 "$CANDIDATE_TAG" sh -c '
             set -eux
             mix --version
             node --version
@@ -71,21 +77,28 @@ jobs:
             ffprobe -version | head -1
           '
 
-      - name: Build and push (multi-arch)
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
-        with:
-          context: .
-          file: ./docker/ci-base.Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: |
-            ${{ steps.tags.outputs.sha_tag }}
-            ${{ steps.tags.outputs.latest_tag }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+      - name: Publish smoke-tested tags
+        env:
+          CANDIDATE_TAG: ${{ steps.tags.outputs.candidate_tag }}
+          SHA_TAG: ${{ steps.tags.outputs.sha_tag }}
+          SMOKE_TESTED_TAG: ${{ steps.tags.outputs.smoke_tested_tag }}
+          LATEST_TAG: ${{ steps.tags.outputs.latest_tag }}
+        run: |
+          docker buildx imagetools create \
+            --tag "$SHA_TAG" \
+            --tag "$SMOKE_TESTED_TAG" \
+            --tag "$LATEST_TAG" \
+            "$CANDIDATE_TAG"
 
       - name: Summary
+        env:
+          SHA_TAG: ${{ steps.tags.outputs.sha_tag }}
+          SMOKE_TESTED_TAG: ${{ steps.tags.outputs.smoke_tested_tag }}
+          LATEST_TAG: ${{ steps.tags.outputs.latest_tag }}
         run: |
-          echo "Pushed:" >> $GITHUB_STEP_SUMMARY
-          echo "- \`${{ steps.tags.outputs.sha_tag }}\` (immutable; pin consumers here)" >> $GITHUB_STEP_SUMMARY
-          echo "- \`${{ steps.tags.outputs.latest_tag }}\` (floating; local dev only)" >> $GITHUB_STEP_SUMMARY
+          {
+            echo "Smoke-tested image tags:"
+            echo "- \`${SHA_TAG}\` (commit reference)"
+            echo "- \`${SMOKE_TESTED_TAG}\` (CI base image)"
+            echo "- \`${LATEST_TAG}\` (floating; only updated after smoke tests pass)"
+          } >> "$GITHUB_STEP_SUMMARY"

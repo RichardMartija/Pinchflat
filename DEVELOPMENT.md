@@ -30,7 +30,7 @@ Tests mock yt-dlp/apprise via `test/scripts/yt-dlp-mocks/` — no real network c
 
 **On macOS** the suite can't run natively (needs the Linux SQLean `.so` extensions
 and the yt-dlp/ffmpeg/Deno/Apprise toolchain). Run tests through Docker instead —
-same pinned ci-base image as CI, with a shared warm build cache:
+same smoke-tested ci-base image as CI, with a shared warm build cache:
 
 ```bash
 tooling/test.sh                               # whole suite (fast iteration loop)

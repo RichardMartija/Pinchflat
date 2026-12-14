@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fast inner-loop test runner. Runs `mix test` inside the exact same pinned
+# Fast inner-loop test runner. Runs `mix test` inside the same smoke-tested
 # ci-base image as tooling/lint_test.sh, reusing the SAME named volumes — so a
 # warm _build means incremental (not from-scratch) compiles between runs.
 #
@@ -29,13 +29,9 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${REPO_ROOT}"
 
-# Single source of truth for the image: read the pinned SHA out of ci.yml so this
-# can never drift from CI. Matches lint_test.sh exactly (same image, same parse).
-CI_BASE_IMAGE="$(awk '/^[[:space:]]*CI_BASE_IMAGE:/ {print $2; exit}' .github/workflows/ci.yml)"
-if [[ -z "${CI_BASE_IMAGE}" ]]; then
-  echo "Could not parse CI_BASE_IMAGE from .github/workflows/ci.yml" >&2
-  exit 1
-fi
+# Resolve the same smoke-tested image used by CI.
+source "${REPO_ROOT}/tooling/ci_base_image.sh"
+CI_BASE_IMAGE="$(get_ci_base_image "${REPO_ROOT}")"
 
 # Reuse lint_test.sh's volume prefix so _build/extensions are SHARED between the
 # two scripts — running either keeps the other's compile cache warm.

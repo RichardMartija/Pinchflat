@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run the equivalent of .github/workflows/ci.yml's `test` job locally, before
-# pushing. It executes the exact same steps inside the exact same pinned
-# ci-base image CI uses, so a green run here means a green `test` job in CI.
+# pushing. It executes the exact same steps inside the same smoke-tested ci-base
+# image CI uses, so a green run here means a green `test` job in CI.
 #
 # Why Docker: the repo has no committed SQLean extensions and assumes a Linux
 # toolchain (yt-dlp/ffmpeg/Deno/Apprise + Elixir/OTP/Node) that the ci-base
@@ -13,7 +13,7 @@
 # They persist between runs (fast incremental re-runs) and never touch your host
 # tree. Pass --clean to wipe them and start fresh.
 #
-# Prereqs: Docker running, and a one-time `docker login ghcr.io` (the pinned
+# Prereqs: Docker running, and a one-time `docker login ghcr.io` (the
 # ci-base image is private). Usage:
 #   tooling/lint_test.sh            # full run (deps + sqlean + db + mix check)
 #   tooling/lint_test.sh --clean    # drop cached volumes first, then full run
@@ -23,14 +23,10 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${REPO_ROOT}"
 
-# Single source of truth for the image: read the pinned SHA out of ci.yml so
-# this can never drift from what CI runs. Matches the `CI_BASE_IMAGE:` env line.
-# awk (not sed \s, which BSD/macOS sed lacks) so this parses portably.
-CI_BASE_IMAGE="$(awk '/^[[:space:]]*CI_BASE_IMAGE:/ {print $2; exit}' .github/workflows/ci.yml)"
-if [[ -z "${CI_BASE_IMAGE}" ]]; then
-  echo "Could not parse CI_BASE_IMAGE from .github/workflows/ci.yml" >&2
-  exit 1
-fi
+# Resolve the same smoke-tested image used by CI. The helper expands the
+# workflow's GitHub repository expression using this checkout's GitHub remote.
+source "${REPO_ROOT}/tooling/ci_base_image.sh"
+CI_BASE_IMAGE="$(get_ci_base_image "${REPO_ROOT}")"
 
 # Named volumes keep Linux-built artifacts off the host tree and cached across runs.
 # deps/ is intentionally NOT among these — see the bind-mount note below.
