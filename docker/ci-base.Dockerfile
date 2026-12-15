@@ -74,7 +74,7 @@ RUN echo "Building for ${TARGETPLATFORM:?}" && \
   mix local.hex --force && \
   mix local.rebar --force && \
   # Install Deno - required for YouTube downloads (See yt-dlp#14404)
-  curl -fsSL https://deno.land/install.sh | DENO_INSTALL=/usr/local sh -s -- ${DENO_VERSION} -y --no-modify-path && \
+  curl -fsSL https://deno.land/install.sh | DENO_INSTALL=/usr/local sh -s -- ${DENO_VERSION} --no-modify-path && \
   # Download yt-dlp (pinned to latest at base image build time)
   export YT_DLP_DOWNLOAD=$(case ${TARGETPLATFORM:-linux/amd64} in \
   "linux/amd64")   echo "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux"   ;; \
